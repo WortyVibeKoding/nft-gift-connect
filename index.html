@@ -3,49 +3,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
-  <title>NFT Gift — TON Wallet</title>
-  <link rel="icon" href="icon.png">
-  <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#26366b,#101522 55%,#090d16);color:#f8fafc;font:16px system-ui;display:grid;place-items:center;padding:22px}
-    main{width:min(100%,440px);background:#151d2d;border:1px solid #34415b;border-radius:24px;padding:26px;box-shadow:0 24px 80px #0008}
-    h1{margin:0 0 8px;font-size:27px}p{color:#c4ccda;line-height:1.5}.hint{font-size:13px;color:#9eabc0}
-    #ton-connect{margin:22px 0}.status{background:#0d1422;border:1px solid #34415b;border-radius:14px;padding:14px;overflow-wrap:anywhere}
-    .label{font-size:12px;color:#9eabc0;margin-bottom:6px}.value{font-size:14px}
-    a{color:#a5c8ff}
-  </style>
+  <meta name="theme-color" content="#101827">
+  <title>NFT Gift — TON Connect</title>
   <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% -10%,#304b91 0,transparent 52%),linear-gradient(145deg,#101827,#080d17);color:#f8fafc}
+    main{width:min(100%,480px);padding:30px;border:1px solid #33445f;border-radius:26px;background:rgba(19,29,46,.96);box-shadow:0 28px 90px #0008}
+    .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#91a7ca}
+    h1{font-size:29px;margin:10px 0}
+    p{color:#c3cede;line-height:1.55;margin:10px 0 20px}
+    #ton-connect{margin:22px 0}
+    .panel{border:1px solid #34445c;background:#0d1625;border-radius:16px;padding:16px}
+    .label{font-size:11px;letter-spacing:.08em;color:#91a7ca;margin-bottom:7px}
+    .value{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+    .row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
+    button{border:1px solid #405574;background:#17263d;color:#eaf2ff;border-radius:11px;padding:10px 13px;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .notice{font-size:13px;color:#aab8cc;margin:18px 0 0}
+    .status{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:#c5d5ed}
+    .dot{width:8px;height:8px;border-radius:50%;background:#e5a84b}
+    .dot.on{background:#35d49a}
+    #feedback{min-height:20px;font-size:12px;color:#9eb4d4;margin-top:10px}
+  </style>
 </head>
 <body>
 <main>
+  <div class="eyebrow">TON wallet connection</div>
   <h1>🎁 NFT Gift</h1>
-  <p>Подключи TON-кошелёк, чтобы приложение могло показать публичный адрес подключённого аккаунта.</p>
+  <p>Подключи TON-кошелёк, чтобы увидеть публичный адрес аккаунта. Подключение не означает согласие на перевод NFT.</p>
   <div id="ton-connect"></div>
-  <div class="status">
-    <div class="label">СОСТОЯНИЕ</div>
-    <div class="value" id="state">Ожидание подключения</div>
-    <div class="label" style="margin-top:14px">ПУБЛИЧНЫЙ АДРЕС</div>
+  <section class="panel" aria-live="polite">
+    <div class="row" style="margin-top:0">
+      <div class="label">СОСТОЯНИЕ</div>
+      <div class="status"><span class="dot" id="dot"></span><span id="state">Ожидание подключения</span></div>
+    </div>
+    <div class="label" style="margin-top:18px">ПУБЛИЧНЫЙ АДРЕС</div>
     <div class="value" id="address">Не подключён</div>
-  </div>
-  <p class="hint">Подключение не передаёт NFT и не даёт приложению доступ к seed-фразе или приватному ключу. Любая транзакция должна отдельно отображаться в кошельке и подтверждаться его владельцем.</p>
+    <div class="row">
+      <button id="copy" disabled>Скопировать адрес</button>
+      <button id="disconnect" disabled>Отключить</button>
+    </div>
+    <div id="feedback" role="status"></div>
+  </section>
+  <p class="notice">Приложение не запрашивает seed-фразу или приватный ключ. Оно не отправляет NFT автоматически. Любой перевод должен отдельно показывать конкретный NFT, сеть, сумму и адрес получателя, а владелец должен сам подтвердить его в своём кошельке.</p>
 </main>
 <script>
-  const manifestUrl = new URL('./tonconnect-manifest.json', window.location.href).href;
-  const ui = new TON_CONNECT_UI.TonConnectUI({
-    manifestUrl,
-    buttonRootId: 'ton-connect'
+(() => {
+  const stateEl=document.getElementById('state');
+  const addressEl=document.getElementById('address');
+  const dot=document.getElementById('dot');
+  const copyBtn=document.getElementById('copy');
+  const disconnectBtn=document.getElementById('disconnect');
+  const feedback=document.getElementById('feedback');
+  const manifestUrl=new URL('./tonconnect-manifest.json',location.href).href;
+  const ui=new TON_CONNECT_UI.TonConnectUI({manifestUrl,buttonRootId:'ton-connect'});
+  let currentAddress='';
+  ui.onStatusChange(wallet=>{
+    currentAddress=wallet?.account?.address||'';
+    const connected=Boolean(currentAddress);
+    stateEl.textContent=connected?'Кошелёк подключён':'Кошелёк не подключён';
+    addressEl.textContent=currentAddress||'Не подключён';
+    dot.classList.toggle('on',connected);
+    copyBtn.disabled=!connected;
+    disconnectBtn.disabled=!connected;
+    feedback.textContent='';
   });
-  const state = document.getElementById('state');
-  const address = document.getElementById('address');
-  ui.onStatusChange(wallet => {
-    if (!wallet) {
-      state.textContent = 'Кошелёк не подключён';
-      address.textContent = 'Не подключён';
-      return;
-    }
-    state.textContent = 'Кошелёк подключён';
-    address.textContent = wallet.account.address;
+  copyBtn.addEventListener('click',async()=>{
+    if(!currentAddress)return;
+    try{await navigator.clipboard.writeText(currentAddress);feedback.textContent='Адрес скопирован.'}
+    catch{feedback.textContent='Не удалось скопировать. Выдели адрес вручную.'}
   });
+  disconnectBtn.addEventListener('click',async()=>{
+    try{await ui.disconnect();feedback.textContent='Кошелёк отключён.'}
+    catch{feedback.textContent='Не удалось отключить кошелёк.'}
+  });
+})();
 </script>
 </body>
 </html>
