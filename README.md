@@ -1,22 +1,41 @@
 # NFT Gift — TON Connect
 
-A small GitHub Pages frontend that connects a TON wallet and displays its public address.
+A Telegram bot and GitHub Pages Mini App for transparent TON wallet connection.
 
-## Deploy
-1. Open **Settings → Pages**.
-2. Select **Deploy from a branch**.
-3. Choose branch `main` and folder `/(root)`.
-4. Wait for the Pages deployment workflow to finish.
+## Current functionality
+- Telegram bot presents **ДА / НЕТ**.
+- **НЕТ** ends the flow without action.
+- **ДА** opens the GitHub Pages Mini App.
+- The Mini App connects a TON wallet and displays its public address.
+- The user can copy the address or disconnect the wallet.
+- No seed phrase or private key is requested or stored.
+- Wallet connection does not authorize an NFT transfer.
 
-## What this frontend does
-- Connects a TON wallet using TON Connect.
-- Displays the connected public address.
-- Lets the user copy the address or disconnect.
+## Mini App
+Published page:
+https://wortyvibekoding.github.io/nft-gift-connect/
 
-## What it does not do
-- It never asks for a seed phrase or private key.
-- It does not automatically transfer NFTs.
-- Wallet connection is not consent to transfer an asset.
-- Any future transfer feature must identify the exact NFT and recipient and require a separate confirmation in the owner's wallet.
+TON Connect manifest:
+https://wortyvibekoding.github.io/nft-gift-connect/tonconnect-manifest.json
 
-Manifest: `/tonconnect-manifest.json`.
+GitHub Pages is configured from the `main` branch root.
+
+## Run the Telegram bot on Windows
+1. Install Python 3.11 or newer.
+2. Copy `.env.example` to `.env`.
+3. Create a Telegram bot with @BotFather and put its new token in `BOT_TOKEN`.
+4. Install dependencies:
+   ```powershell
+   py -m pip install -r requirements.txt
+   ```
+5. Start:
+   ```powershell
+   py bot.py
+   ```
+6. Open the bot and send `/start`.
+
+## Deploy the bot
+Run it on an always-on Python host. Set `BOT_TOKEN` and `MINI_APP_URL` as environment variables in the host's secret settings. Do not upload `.env` or bot tokens to GitHub.
+
+## Asset transfers
+This repository currently provides wallet connection only. A wallet connection is not consent to transfer an NFT. Any legitimate sale or gift should identify the exact NFT and recipient, disclose the transaction clearly, and require the owner to approve it in their wallet. Never ask users for recovery phrases or private keys.
